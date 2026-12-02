@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://btrhybslbyy7a"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_uwoxg"]
+size = Vector3(10, 1, 10)
+
+[sub_resource type="BoxMesh" id="BoxMesh_5hjr4"]
+size = Vector3(10, 1, 10)
+
+[sub_resource type="Sky" id="Sky_4d1rh"]
+
+[sub_resource type="Environment" id="Environment_uwoxg"]
+background_mode = 2
+sky = SubResource("Sky_4d1rh")
+
+[node name="root" type="Node3D" unique_id=761524768]
+
+[node name="floor" type="StaticBody3D" parent="." unique_id=428019432]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="floor" unique_id=1106395318]
+shape = SubResource("BoxShape3D_uwoxg")
+debug_color = Color(1, 1, 1, 0.49019608)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="floor" unique_id=1807970457]
+mesh = SubResource("BoxMesh_5hjr4")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=262252497]
+transform = Transform3D(0.27137178, 0.6274942, -0.7298002, 0, 0.75825405, 0.65195924, 0.9624746, -0.17692333, 0.20576875, -5.0963154, 4.623438, 0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=283082042]
+environment = SubResource("Environment_uwoxg")
