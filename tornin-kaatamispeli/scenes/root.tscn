@@ -2,6 +2,27 @@
 
 [ext_resource type="PackedScene" uid="uid://djqvg3bveo3ne" path="res://scenes/block.tscn" id="1_j5px3"]
 
+[sub_resource type="GDScript" id="GDScript_twpsu"]
+script/source = "extends Node3D
+
+const PROJECTILE_SCENE = preload(\"res://scenes/projectile.tscn\")
+@onready var camera: Camera3D = $Camera3D 
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		shoot()
+
+func shoot() -> void:
+	var projectile = PROJECTILE_SCENE.instantiate() as RigidBody3D
+	get_tree().current_scene.add_child(projectile)
+	
+	projectile.global_position = camera.global_position - camera.global_transform.basis.z * 1.5
+	
+	var direction = -camera.global_transform.basis.z
+	var force = 30.0
+	projectile.apply_central_impulse(direction * force)
+"
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_uwoxg"]
 size = Vector3(10, 1, 10)
 
@@ -18,6 +39,7 @@ background_mode = 2
 sky = SubResource("Sky_4d1rh")
 
 [node name="root" type="Node3D" unique_id=761524768]
+script = SubResource("GDScript_twpsu")
 
 [node name="floor" type="StaticBody3D" parent="." unique_id=428019432]
 
@@ -32,7 +54,7 @@ mesh = SubResource("BoxMesh_5hjr4")
 transform = Transform3D(0.99973845, -0.02134101, -0.008232806, 0.022871785, 0.93760973, 0.34693658, 0.00031518238, -0.3470341, 0.93785256, 0, 5.1120353, 9.655817)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=262252497]
-transform = Transform3D(0.97355396, 0.14894475, -0.17322843, -0.03761615, 0.85241306, 0.52151424, 0.22533903, -0.50120604, 0.8354728, -0.7954149, 5.275138, 9.245078)
+transform = Transform3D(0.973554, 0.14894477, -0.17322847, -0.037616152, 0.85241306, 0.52151424, 0.22533904, -0.50120604, 0.8354728, 0, 6, 0)
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=283082042]
 environment = SubResource("Environment_uwoxg")
