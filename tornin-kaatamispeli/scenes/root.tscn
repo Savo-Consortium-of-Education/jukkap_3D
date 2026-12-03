@@ -8,15 +8,17 @@ script/source = "extends Node3D
 const PROJECTILE_SCENE = preload(\"res://scenes/projectile.tscn\")
 @onready var camera: Camera3D = $Camera3D
 @onready var ui: Control = $ui
-@onready var win_label: Label = $ui/winlabel          
+@onready var win_label: Label = $ui/winlabel        
 @onready var restart_button: Button = $ui/restartbutton 
-@onready var score_label: Label = $ui/scorelabel     
+@onready var score_label: Label = $ui/scorelabel      
+@onready var ammo_label: Label = $ui/ammolabel        # Ammustekstin polku
 
 var total_blocks: int = 0
 var score: int = 0
-var game_won: bool = false
+var max_ammo: int = 5                                 # Pelaajan ammuksien määrä
+var current_ammo: int = 5
+var game_over: bool = false
 var fallen_blocks: Array = []
-
 var block_initial_y: Dictionary = {}
 
 func _ready() -> void:
@@ -26,24 +28,30 @@ func _ready() -> void:
 	for block in blocks:
 		block_initial_y[block] = block.global_position.y
 	
+	current_ammo = max_ammo
 	score_label.visible = true
+	ammo_label.visible = true
 	win_label.visible = false
 	restart_button.visible = false
 	
 	restart_button.pressed.connect(_on_restart_pressed)
-	update_score_display()
+	update_ui_display()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if game_won:
+	if game_over:
 		return
 		
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		shoot()
+		if current_ammo > 0:
+			shoot()
 		
 	if event is InputEventKey and event.pressed and event.keycode == KEY_R:
 		restart_game()
 
 func shoot() -> void:
+	current_ammo -= 1
+	update_ui_display()
+
 	var projectile = PROJECTILE_SCENE.instantiate() as RigidBody3D
 	get_tree().current_scene.add_child(projectile)
 	
@@ -54,8 +62,13 @@ func shoot() -> void:
 	projectile.global_position = ray_origin + ray_direction * 1.5
 	projectile.apply_central_impulse(ray_direction * 45.0)
 
+	# Jos ammukset loppuivat ja voittoehto ei ole vielä täyttynyt, tarkistetaan loppuhetki pienellä viiveellä
+	if current_ammo == 0:
+		# Annetaan hetki aikaa palikoiden putoilla viimeisen laukauksen jälkeen
+		get_tree().create_timer(2.0).timeout.connect(check_game_over_conditions)
+
 func _process(delta: float) -> void:
-	if game_won:
+	if game_over:
 		return
 
 	check_win_and_score()
@@ -68,19 +81,25 @@ func check_win_and_score() -> void:
 		if start_y - block.global_position.y > 2.0 and not fallen_blocks.has(block):
 			fallen_blocks.append(block)
 			score += 1
-			update_score_display()
+			update_ui_display()
 
 	if total_blocks > 0 and fallen_blocks.size() >= total_blocks * 0.8:
-		trigger_win()
+		trigger_end_game(\"Voitit pelin! 🎉\")
 
-func update_score_display() -> void:
+func check_game_over_conditions() -> void:
+	if not game_over:
+		# Jos ammukset loppuivat eikä voittoa tullut
+		trigger_end_game(\"Ammukset loppuivat! Peli ohi.\")
+
+func update_ui_display() -> void:
 	score_label.text = \"Pisteet: \" + str(score) + \" / \" + str(total_blocks)
+	ammo_label.text = \"Ammukset: \" + str(current_ammo) + \" / \" + str(max_ammo)
 
-func trigger_win() -> void:
-	game_won = true
+func trigger_end_game(message: String) -> void:
+	game_over = true
+	win_label.text = message
 	win_label.visible = true
 	restart_button.visible = true
-	print(\"Voitit pelin!\")
 
 func _on_restart_pressed() -> void:
 	restart_game()
@@ -268,3 +287,10 @@ offset_top = -162.0
 offset_right = -422.0
 offset_bottom = -139.0
 text = "Pisteet : 0"
+
+[node name="ammolabel" type="Label" parent="ui" unique_id=24226986]
+layout_mode = 0
+offset_left = -498.0
+offset_top = -139.0
+offset_right = -458.0
+offset_bottom = -116.0
