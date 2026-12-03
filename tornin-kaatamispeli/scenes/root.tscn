@@ -8,15 +8,30 @@ script/source = "extends Node3D
 const PROJECTILE_SCENE = preload(\"res://scenes/projectile.tscn\")
 @onready var camera: Camera3D = $Camera3D
 @onready var ui: Control = $ui
-@onready var restart_button: Button = $ui/restartbutton
+@onready var win_label: Label = $ui/winlabel          
+@onready var restart_button: Button = $ui/restartbutton 
+@onready var score_label: Label = $ui/scorelabel     
 
 var total_blocks: int = 0
+var score: int = 0
 var game_won: bool = false
+var fallen_blocks: Array = []
+
+var block_initial_y: Dictionary = {}
 
 func _ready() -> void:
-	total_blocks = get_tree().get_nodes_in_group(\"tower_block\").size()
-	ui.visible = false
+	var blocks = get_tree().get_nodes_in_group(\"tower_block\")
+	total_blocks = blocks.size()
+	
+	for block in blocks:
+		block_initial_y[block] = block.global_position.y
+	
+	score_label.visible = true
+	win_label.visible = false
+	restart_button.visible = false
+	
 	restart_button.pressed.connect(_on_restart_pressed)
+	update_score_display()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if game_won:
@@ -32,40 +47,39 @@ func shoot() -> void:
 	var projectile = PROJECTILE_SCENE.instantiate() as RigidBody3D
 	get_tree().current_scene.add_child(projectile)
 	
-	# Haetaan hiiren nykyinen sijainti ruudulla
 	var mouse_pos = get_viewport().get_mouse_position()
-	
-	# Muunnetaan ruudun hiiren sijainti 3D-maailman säteeksi kamerasta
 	var ray_origin = camera.project_ray_origin(mouse_pos)
 	var ray_direction = camera.project_ray_normal(mouse_pos)
 	
-	# Sijoitetaan ammus hiiren osoittamaan suuntaan kameran eteen
 	projectile.global_position = ray_origin + ray_direction * 1.5
-	
-	# Annetaan ammukselle sysäys hiiren osoittamaan suuntaan
-	var force = 45.0
-	projectile.apply_central_impulse(ray_direction * force)
+	projectile.apply_central_impulse(ray_direction * 45.0)
 
 func _process(delta: float) -> void:
 	if game_won:
 		return
 
-	check_win_condition()
+	check_win_and_score()
 
-func check_win_condition() -> void:
+func check_win_and_score() -> void:
 	var blocks = get_tree().get_nodes_in_group(\"tower_block\")
-	var fallen_count = 0
 
 	for block in blocks:
-		if block.global_position.y < 0.0:
-			fallen_count += 1
+		var start_y = block_initial_y[block]
+		if start_y - block.global_position.y > 2.0 and not fallen_blocks.has(block):
+			fallen_blocks.append(block)
+			score += 1
+			update_score_display()
 
-	if total_blocks > 0 and fallen_count >= total_blocks * 0.8:
+	if total_blocks > 0 and fallen_blocks.size() >= total_blocks * 0.8:
 		trigger_win()
+
+func update_score_display() -> void:
+	score_label.text = \"Pisteet: \" + str(score) + \" / \" + str(total_blocks)
 
 func trigger_win() -> void:
 	game_won = true
-	ui.visible = true
+	win_label.visible = true
+	restart_button.visible = true
 	print(\"Voitit pelin!\")
 
 func _on_restart_pressed() -> void:
@@ -223,7 +237,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3, -1)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3, 0)
 
 [node name="ui" type="Control" parent="." unique_id=1045388950]
-visible = false
 layout_mode = 3
 anchors_preset = 0
 offset_left = 498.0
@@ -247,3 +260,11 @@ offset_top = 50.0
 offset_right = 147.0
 offset_bottom = 81.0
 text = "Pelaa uudelleen"
+
+[node name="scorelabel" type="Label" parent="ui" unique_id=1887766506]
+layout_mode = 0
+offset_left = -498.0
+offset_top = -162.0
+offset_right = -422.0
+offset_bottom = -139.0
+text = "Pisteet : 0"
