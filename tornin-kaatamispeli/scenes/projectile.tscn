@@ -5,6 +5,7 @@
 [sub_resource type="SphereMesh" id="SphereMesh_4d1rh"]
 
 [node name="projectile" type="RigidBody3D" unique_id=1874162331]
+mass = 2.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=367628882]
 shape = SubResource("SphereShape3D_uwoxg")

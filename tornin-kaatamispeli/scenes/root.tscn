@@ -6,21 +6,73 @@
 script/source = "extends Node3D
 
 const PROJECTILE_SCENE = preload(\"res://scenes/projectile.tscn\")
-@onready var camera: Camera3D = $Camera3D 
+@onready var camera: Camera3D = $Camera3D
+@onready var ui: Control = $ui
+@onready var restart_button: Button = $ui/restartbutton
+
+var total_blocks: int = 0
+var game_won: bool = false
+
+func _ready() -> void:
+	total_blocks = get_tree().get_nodes_in_group(\"tower_block\").size()
+	ui.visible = false
+	restart_button.pressed.connect(_on_restart_pressed)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if game_won:
+		return
+		
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		shoot()
+		
+	if event is InputEventKey and event.pressed and event.keycode == KEY_R:
+		restart_game()
 
 func shoot() -> void:
 	var projectile = PROJECTILE_SCENE.instantiate() as RigidBody3D
 	get_tree().current_scene.add_child(projectile)
 	
-	projectile.global_position = camera.global_position - camera.global_transform.basis.z * 1.5
+	# Haetaan hiiren nykyinen sijainti ruudulla
+	var mouse_pos = get_viewport().get_mouse_position()
 	
-	var direction = -camera.global_transform.basis.z
-	var force = 30.0
-	projectile.apply_central_impulse(direction * force)
+	# Muunnetaan ruudun hiiren sijainti 3D-maailman säteeksi kamerasta
+	var ray_origin = camera.project_ray_origin(mouse_pos)
+	var ray_direction = camera.project_ray_normal(mouse_pos)
+	
+	# Sijoitetaan ammus hiiren osoittamaan suuntaan kameran eteen
+	projectile.global_position = ray_origin + ray_direction * 1.5
+	
+	# Annetaan ammukselle sysäys hiiren osoittamaan suuntaan
+	var force = 45.0
+	projectile.apply_central_impulse(ray_direction * force)
+
+func _process(delta: float) -> void:
+	if game_won:
+		return
+
+	check_win_condition()
+
+func check_win_condition() -> void:
+	var blocks = get_tree().get_nodes_in_group(\"tower_block\")
+	var fallen_count = 0
+
+	for block in blocks:
+		if block.global_position.y < 0.0:
+			fallen_count += 1
+
+	if total_blocks > 0 and fallen_count >= total_blocks * 0.8:
+		trigger_win()
+
+func trigger_win() -> void:
+	game_won = true
+	ui.visible = true
+	print(\"Voitit pelin!\")
+
+func _on_restart_pressed() -> void:
+	restart_game()
+
+func restart_game() -> void:
+	get_tree().reload_current_scene()
 "
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_uwoxg"]
@@ -59,113 +111,139 @@ transform = Transform3D(0.973554, 0.14894477, -0.17322847, -0.037616152, 0.85241
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=283082042]
 environment = SubResource("Environment_uwoxg")
 
-[node name="block" parent="." unique_id=592472627 instance=ExtResource("1_j5px3")]
+[node name="block" parent="." unique_id=592472627 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 0)
 
-[node name="block2" parent="." unique_id=1523817515 instance=ExtResource("1_j5px3")]
+[node name="block2" parent="." unique_id=1523817515 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 0)
 
-[node name="block3" parent="." unique_id=1721439986 instance=ExtResource("1_j5px3")]
+[node name="block3" parent="." unique_id=1721439986 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, 1)
 
-[node name="block4" parent="." unique_id=499057126 instance=ExtResource("1_j5px3")]
+[node name="block4" parent="." unique_id=499057126 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 1)
 
-[node name="block5" parent="." unique_id=2126560532 instance=ExtResource("1_j5px3")]
+[node name="block5" parent="." unique_id=2126560532 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 1)
 
-[node name="block6" parent="." unique_id=681728807 instance=ExtResource("1_j5px3")]
+[node name="block6" parent="." unique_id=681728807 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 0)
 
-[node name="block7" parent="." unique_id=973285649 instance=ExtResource("1_j5px3")]
+[node name="block7" parent="." unique_id=973285649 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0, -1)
 
-[node name="block8" parent="." unique_id=423011973 instance=ExtResource("1_j5px3")]
+[node name="block8" parent="." unique_id=423011973 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, -1)
 
-[node name="block9" parent="." unique_id=1023739622 instance=ExtResource("1_j5px3")]
+[node name="block9" parent="." unique_id=1023739622 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, -1)
 
-[node name="block10" parent="." unique_id=1143407086 instance=ExtResource("1_j5px3")]
+[node name="block10" parent="." unique_id=1143407086 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, 0)
 
-[node name="block11" parent="." unique_id=1985927037 instance=ExtResource("1_j5px3")]
+[node name="block11" parent="." unique_id=1985927037 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, -1)
 
-[node name="block12" parent="." unique_id=353682955 instance=ExtResource("1_j5px3")]
+[node name="block12" parent="." unique_id=353682955 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, 1)
 
-[node name="block13" parent="." unique_id=1574135637 instance=ExtResource("1_j5px3")]
+[node name="block13" parent="." unique_id=1574135637 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1, 0)
 
-[node name="block14" parent="." unique_id=1597248069 instance=ExtResource("1_j5px3")]
+[node name="block14" parent="." unique_id=1597248069 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1, 1)
 
-[node name="block15" parent="." unique_id=2041136129 instance=ExtResource("1_j5px3")]
+[node name="block15" parent="." unique_id=2041136129 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 1, -1)
 
-[node name="block16" parent="." unique_id=757519349 instance=ExtResource("1_j5px3")]
+[node name="block16" parent="." unique_id=757519349 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1, 0)
 
-[node name="block17" parent="." unique_id=181888040 instance=ExtResource("1_j5px3")]
+[node name="block17" parent="." unique_id=181888040 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1, -1)
 
-[node name="block18" parent="." unique_id=993423737 instance=ExtResource("1_j5px3")]
+[node name="block18" parent="." unique_id=993423737 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1, 1)
 
-[node name="block19" parent="." unique_id=1553125838 instance=ExtResource("1_j5px3")]
+[node name="block19" parent="." unique_id=1553125838 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 2, 0)
 
-[node name="block20" parent="." unique_id=552873512 instance=ExtResource("1_j5px3")]
+[node name="block20" parent="." unique_id=552873512 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 2, 0)
 
-[node name="block21" parent="." unique_id=1807732100 instance=ExtResource("1_j5px3")]
+[node name="block21" parent="." unique_id=1807732100 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 2, 0)
 
-[node name="block22" parent="." unique_id=874892172 instance=ExtResource("1_j5px3")]
+[node name="block22" parent="." unique_id=874892172 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 2, 1)
 
-[node name="block23" parent="." unique_id=2021602027 instance=ExtResource("1_j5px3")]
+[node name="block23" parent="." unique_id=2021602027 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 2, 1)
 
-[node name="block24" parent="." unique_id=892253105 instance=ExtResource("1_j5px3")]
+[node name="block24" parent="." unique_id=892253105 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 2, 1)
 
-[node name="block25" parent="." unique_id=657555113 instance=ExtResource("1_j5px3")]
+[node name="block25" parent="." unique_id=657555113 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 2, -1)
 
-[node name="block26" parent="." unique_id=125820911 instance=ExtResource("1_j5px3")]
+[node name="block26" parent="." unique_id=125820911 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 2, -1)
 
-[node name="block27" parent="." unique_id=1547265232 instance=ExtResource("1_j5px3")]
+[node name="block27" parent="." unique_id=1547265232 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 2, -1)
 
-[node name="block28" parent="." unique_id=303516341 instance=ExtResource("1_j5px3")]
+[node name="block28" parent="." unique_id=303516341 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 2, -1)
 
-[node name="block29" parent="." unique_id=884858995 instance=ExtResource("1_j5px3")]
+[node name="block29" parent="." unique_id=884858995 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 3, 0)
 
-[node name="block30" parent="." unique_id=1627833587 instance=ExtResource("1_j5px3")]
+[node name="block30" parent="." unique_id=1627833587 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 3, 1)
 
-[node name="block31" parent="." unique_id=127559184 instance=ExtResource("1_j5px3")]
+[node name="block31" parent="." unique_id=127559184 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 3, -1)
 
-[node name="block32" parent="." unique_id=1296232136 instance=ExtResource("1_j5px3")]
+[node name="block32" parent="." unique_id=1296232136 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 3, 0)
 
-[node name="block33" parent="." unique_id=293915841 instance=ExtResource("1_j5px3")]
+[node name="block33" parent="." unique_id=293915841 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 3, -1)
 
-[node name="block34" parent="." unique_id=484261427 instance=ExtResource("1_j5px3")]
+[node name="block34" parent="." unique_id=484261427 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 3, 1)
 
-[node name="block35" parent="." unique_id=1487668066 instance=ExtResource("1_j5px3")]
+[node name="block35" parent="." unique_id=1487668066 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3, 1)
 
-[node name="block36" parent="." unique_id=723852475 instance=ExtResource("1_j5px3")]
+[node name="block36" parent="." unique_id=723852475 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3, -1)
 
-[node name="block37" parent="." unique_id=1597363022 instance=ExtResource("1_j5px3")]
+[node name="block37" parent="." unique_id=1597363022 groups=["tower_block"] instance=ExtResource("1_j5px3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 3, 0)
+
+[node name="ui" type="Control" parent="." unique_id=1045388950]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_left = 498.0
+offset_top = 162.0
+offset_right = 537.0
+offset_bottom = 187.0
+
+[node name="winlabel" type="Label" parent="ui" unique_id=388968548]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 30.0
+offset_right = 102.0
+offset_bottom = 73.0
+text = "Voitit!"
+
+[node name="restartbutton" type="Button" parent="ui" unique_id=2048343200]
+layout_mode = 1
+anchors_preset = -1
+offset_left = 15.0
+offset_top = 50.0
+offset_right = 147.0
+offset_bottom = 81.0
+text = "Pelaa uudelleen"
